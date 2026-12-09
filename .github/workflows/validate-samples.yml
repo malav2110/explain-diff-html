@@ -27,5 +27,8 @@ jobs:
         with:
           node-version: 24
 
+      - name: Check Mermaid CDN integrity hashes
+        run: sh .github/scripts/check-mermaid-integrity.sh
+
       - name: Run validate-output.js on every sample page
         run: sh .github/scripts/validate-samples.sh
