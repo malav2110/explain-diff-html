@@ -164,6 +164,14 @@ mistake fails instead of reporting on a page the script never opened.
   document must not: `document.documentElement.scrollWidth` has to equal the
   viewport width.
 
+  Run both checks against the page served from its own folder on localhost, not
+  from a `file:` URL. Some browser automation tools cannot open a `file:` URL,
+  and the blank page they load passes both checks. Use any static server, and
+  confirm the page rendered before trusting a measurement, for example that its
+  headings and quiz are present. Set the viewport to 400px for the width check,
+  and emulate `prefers-color-scheme: dark` (or set the browser to dark mode)
+  for the dark-mode check.
+
 - Every number the page states about the change is produced by a command, not by
   looking at a snippet: files changed, lines or characters added or removed,
   occurrences of a pattern, how many call sites a helper has. Read a count off the
