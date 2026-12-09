@@ -166,9 +166,11 @@ mistake fails instead of reporting on a page the script never opened.
 
   Run both checks against the page served from its own folder on localhost, not
   from a `file:` URL. Some browser automation tools cannot open a `file:` URL,
-  and the blank page they load passes both checks. Use any static server, and
-  confirm the page rendered before trusting a measurement, for example that its
-  headings and quiz are present. Set the viewport to 400px for the width check,
+  and the blank page they load passes both checks. Use any static server, bound
+  to `127.0.0.1` so nothing else on the network can read the folder, and stop it
+  once both checks finish. Confirm the page rendered before trusting a
+  measurement, for example that its headings and quiz are present and each
+  `.mermaid` block holds an `svg`. Set the viewport to 400px for the width check,
   and emulate `prefers-color-scheme: dark` (or set the browser to dark mode)
   for the dark-mode check.
 
