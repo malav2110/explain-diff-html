@@ -164,20 +164,21 @@ mistake fails instead of reporting on a page the script never opened.
   document must not: `document.documentElement.scrollWidth` has to equal the
   viewport width.
 
-  Run both checks against the page served from its own folder on localhost, not
-  from a `file:` URL. Some browser automation tools cannot open a `file:` URL,
-  and the blank page they load passes both checks. Use any static server, bound
-  to `127.0.0.1` so nothing else on the network can read it, and stop it once
-  both checks finish. Serve a folder that holds only the page: the work folder
-  also holds `diff.txt` and the fetched `files/`, and a static server hands out
-  every file in it to any local process that asks. Confirm the page rendered
-  before trusting a measurement, for example that its headings and quiz are
-  present and each `.mermaid` block holds an `svg`. If `window.mermaid` is
-  undefined, the page could not reach jsDelivr: that is a setup failure, not a
-  page failure, so say in the report that the dark-mode check did not cover the
-  diagrams here and why. Set the viewport to 400px for the width check, and
-  emulate `prefers-color-scheme: dark` (or set the browser to dark mode) for the
-  dark-mode check.
+  Run both checks against the page served on localhost, not from a `file:` URL.
+  Some browser automation tools cannot open a `file:` URL, and the blank page
+  they load passes both checks. Use any static server, bound to `127.0.0.1` so
+  nothing else on the network can reach it, and stop it once both checks finish.
+  Serve a folder that holds only the page: the work folder also holds `diff.txt`
+  and the fetched `files/`, and a static server hands out every file in it to
+  any local process that asks. Confirm the page rendered before trusting a
+  measurement, for example that its headings and quiz are present and each
+  `.mermaid` block holds an `svg`. If the page has a `.mermaid` block and
+  `window.mermaid` is still undefined once the page finishes loading, Mermaid
+  did not load, for example because jsDelivr was unreachable. That is a setup
+  failure, not a page failure, so say in the report that the dark-mode check did
+  not cover the diagrams here and why. Set the viewport to 400px for the width
+  check, and emulate `prefers-color-scheme: dark` (or set the browser to dark
+  mode) for the dark-mode check.
 
 - Every number the page states about the change is produced by a command, not by
   looking at a snippet: files changed, lines or characters added or removed,
