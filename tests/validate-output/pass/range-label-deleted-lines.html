@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Range label validator regression</title></head>
+<body>
+<main>
+<p class="provenance">octo/repo at 0123456, explained 2026-12-09.</p>
+<p class="filename"><a class="srcref" href="https://github.com/octo/repo/blob/0123456789abcdef0123456789abcdef01234567/file.py#L10-L13">file.py:10-13</a></p>
+<pre>def calculate(value):
+    old_value = value
+<span class="del">-    return old_value</span>
+<span class="add">+    return value.strip()</span>
+    return value</pre>
+<section id="quiz"><p>What does this function return?</p></section>
+</main>
+</body>
+</html>

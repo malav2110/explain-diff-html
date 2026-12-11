@@ -22,13 +22,13 @@ the href carries `?plain=1`. A reference whose path does not
 resolve has to be bare. An href carrying any other commit points a reader at
 code the page never described.
 
-Ask it two things about ranges specifically, because neither falls out of
-checking that a line number matches. A reference written `path:42-48` needs an
-href ending `#L42-L48`, not `#L42`; an agent told only to match the cited line
-will pass the single-line form. And the end of the range has to be the last line
-actually quoted. Count the lines in the block and compare, rather than trusting
-the label: an off-by-one that runs the range onto a blank line reads as correct
-in every other check.
+Ask it one thing about ranges specifically. A reference written `path:42-48`
+needs an href ending `#L42-L48`, not `#L42`; an agent told only to match the
+cited line will pass the single-line form. The validator checks whether the
+adjacent code block has the number of quoted lines named by the range, excluding
+`.del` lines and any `elided:` marker. If it reports a mismatch, re-read the
+cited source at the target ref to determine whether the label or the quoted
+block is wrong; the count alone cannot tell you which.
 
 When your tools include no way to dispatch a sub-agent, do both checks
 yourself. Re-reading a line at a ref is mechanical, so the anchor check loses
@@ -167,30 +167,19 @@ mistake fails instead of reporting on a page the script never opened.
 - Every number the page states about the change is produced by a command, not by
   looking at a snippet: files changed, lines or characters added or removed,
   occurrences of a pattern, how many call sites a helper has. Read a count off the
-  screen and a five-line block becomes "four lines". Run it:
+  screen and a five-line block becomes "four lines".
+
+  The validator checks each ranged `.filename` label against the `<pre>` element
+  immediately after it. Lines wrapped in `.del` do not count. If a block contains
+  an `elided:` line, that marker is excluded, and the other quoted lines must be
+  fewer than the labeled range. Single-line references are outside this check.
+
+  For counts that are not code-block ranges, use the relevant command:
 
   ```bash
-  # lines in each <pre>, in page order, which each range label has to match
-  awk '
-    # A block starts. Remember its line, so you can find the label above it.
-    /<pre[ >]/ { block++; start = NR; lines = 0; open = 1 }
-    # Count every line of the block, tag lines included.
-    open { lines++ }
-    # Skip the opening line when no code follows the tag on it.
-    open && /<pre[^>]*>[ \t]*(<\/pre|$)/ { lines-- }
-    # Skip the closing line when nothing comes before the tag on it.
-    open && /^[ \t]*<\/pre/ { lines-- }
-    # The block ends at </pre, even when its > sits on the next line.
-    open && /<\/pre/ { print "block " block " (line " start "): " lines " lines"; open = 0 }
-  ' "<work>/draft.html"
   wc -l fastapi/cli.py                             # lines in a file
   grep -o 'pattern' path | wc -l                   # occurrences
   ```
-
-  The `<pre>` count prints one line per block, so match each block to the label
-  above it rather than reading one total. It counts a code line that shares a
-  line with the opening tag, and it matches `</pre` without the `>`, because a
-  formatter can split the closing tag across two lines.
 
   Then grep the page for every number it states and confirm each against the
   command that produced it. A count is the easiest claim to get wrong and the

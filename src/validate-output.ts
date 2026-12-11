@@ -95,6 +95,62 @@ function getText(node: AnyNode): string {
   return textContent(node).replace(/\s+/g, " ").trim();
 }
 
+interface CodeLine {
+  text: string;
+  isDeleted: boolean;
+}
+
+function getCodeLines(block: Element): CodeLine[] {
+  const lines: CodeLine[] = [{ text: "", isDeleted: false }];
+
+  function append(node: AnyNode, isInsideDel: boolean): void {
+    if (isText(node)) {
+      for (let index = 0; index < node.data.length; index++) {
+        const character = node.data.charAt(index);
+        if (character === "\r" || character === "\n") {
+          if (isInsideDel) lines[lines.length - 1]!.isDeleted = true;
+          if (character === "\r" && node.data.charAt(index + 1) === "\n") index++;
+          lines.push({ text: "", isDeleted: false });
+        } else if (isInsideDel) {
+          lines[lines.length - 1]!.isDeleted = true;
+        } else {
+          lines[lines.length - 1]!.text += character;
+        }
+      }
+      return;
+    }
+
+    if (!isTag(node)) return;
+    const isDeleted = isInsideDel || is<AnyNode, Element>(node, "span.del");
+    for (const child of node.children) append(child, isDeleted);
+  }
+
+  for (const child of block.children) append(child, false);
+
+  // parse5 drops the newline immediately after <pre>; only the newline before </pre> is markup.
+  const lastLine = lines.at(-1);
+  if (lastLine && lastLine.text.trim() === "" && !lastLine.isDeleted) lines.pop();
+
+  return lines;
+}
+
+function getLineRange(text: string): { start: number; end: number } | null {
+  const token = text.split(" ")[0]?.split(",")[0] ?? "";
+  if (!isReferenceText(token)) return null;
+  const match = /:(\d+)-(\d+)$/.exec(token);
+  if (!match) return null;
+
+  const start = Number(match[1]);
+  const end = Number(match[2]);
+  return Number.isSafeInteger(start) && Number.isSafeInteger(end) ? { start, end } : null;
+}
+
+function getNextElement(node: Element): Element | null {
+  let sibling = node.next ?? null;
+  while (sibling && !isTag(sibling)) sibling = sibling.next ?? null;
+  return sibling && isTag(sibling) ? sibling : null;
+}
+
 function getReferences(document: Document): Element[] {
   return selectAll<AnyNode, Element>("code, .filename", document).filter((node) => {
     // A label that wraps a reference <code> is counted through that <code>, not twice.
@@ -336,6 +392,47 @@ export const checks: Check[] = [
         : {
             isFailed: true,
             message: "unexpected code-block elements/comments or unmatched page end tags:",
+            findings,
+          };
+    },
+  },
+  {
+    id: "range-label",
+    run({ document }) {
+      const findings = selectAll<AnyNode, Element>(".filename", document).flatMap((label) => {
+        const block = getNextElement(label);
+        if (!block || block.name !== "pre") return [];
+
+        const reference = getText(label);
+        const range = getLineRange(reference);
+        if (!range) return [];
+
+        const expected = range.end - range.start + 1;
+        const lines = getCodeLines(block);
+        let count = 0;
+        let hasElidedLine = false;
+        for (const line of lines) {
+          if (line.isDeleted) continue;
+          if (line.text.includes("elided:")) {
+            hasElidedLine = true;
+            continue;
+          }
+          count++;
+        }
+        if (hasElidedLine ? count < expected : count === expected) return [];
+
+        return [
+          hasElidedLine
+            ? `${reference}: an elided excerpt must be shorter than ${expected} lines; found ${count} other lines besides the elided: line`
+            : `${reference}: expected ${expected} lines; found ${count}`,
+        ];
+      });
+
+      return findings.length === 0
+        ? { isFailed: false, message: "every range label matches its code block" }
+        : {
+            isFailed: true,
+            message: "code-block range labels do not match their excerpts:",
             findings,
           };
     },
