@@ -47,7 +47,8 @@ check_page() {
       echo "::error file=$name::no Mermaid jsDelivr URL found in the template"
       status=1
     fi
-    # A sample page with no Mermaid diagram has nothing to check.
+    # Samples are not gated on the loader: a page without the URL is skipped
+    # quietly, unlike the template above.
     return 0
   fi
   # Take the hash from the window that starts at the URL this page matched, so

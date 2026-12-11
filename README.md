@@ -349,6 +349,8 @@ the skill fills in rather than rebuilding per run:
   Integrity hash. To change versions, edit the `@x.y.z` in the `src` and
   recompute the hash. `references/diagrams.md` carries the command. A stale
   hash makes the browser block the script, and the diagrams then fail silently.
+  The validate-samples workflow checks the template and the sample hashes, so
+  CI catches a stale one before a page ships.
 - The output directory and the filename pattern are in `SKILL.md`, under the
   output contract.
 - Every page ends with a credit line: "Generated with explain-diff-html",
