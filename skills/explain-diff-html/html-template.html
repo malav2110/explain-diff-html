@@ -815,6 +815,9 @@
             window.mermaid.initialize({
               startOnLoad: false,
               theme: darkQuery.matches ? "dark" : "default",
+              sequence: { useMaxWidth: false },
+              flowchart: { useMaxWidth: false },
+              state: { useMaxWidth: false },
             });
           } catch (e) {}
           Promise.resolve(window.mermaid.run({ nodes: blocks })).catch(
