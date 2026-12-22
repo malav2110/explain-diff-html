@@ -63,6 +63,10 @@ Please:
    The short commit is the one named at the top of the page. Fix what the script
    reports before you open your pull request.
 
+> [!NOTE]
+> AI-assisted pull requests are welcome. Check the code, the generated page, and
+> every claim in the PR body yourself before you open it.
+
 ## Changing the validator
 
 The validator's source is `src/validate-output.ts`. The skill ships
@@ -89,9 +93,6 @@ check should pass, or to `tests/validate-output/fail/<check id>/` if that one
 check should fail. Every link on a case page names the commit
 `0123456789abcdef0123456789abcdef01234567`, except in `fail/full-sha/`, where a
 link names it short or wrong on purpose.
-
-AI-assisted pull requests are welcome. Check the code, the generated page, and
-every claim in the PR body yourself before you open it.
 
 ## License
 
