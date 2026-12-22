@@ -370,6 +370,8 @@ Thank you to everyone who has contributed to this repo:
 - [@AndreIsraelAO](https://github.com/AndreIsraelAO)
 - [@Furox-Art](https://github.com/Furox-Art)
 - [@Beehtrix](https://github.com/Beehtrix)
+- [@ChinesePrince07](https://github.com/ChinesePrince07)
+- [@shripalmehta](https://github.com/shripalmehta)
 
 ## License
 
