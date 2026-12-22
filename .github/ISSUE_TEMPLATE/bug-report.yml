@@ -1,0 +1,59 @@
+name: Bug report
+description: A page came out wrong, unclear, or too long, or the skill didn't run.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. Pages are written by a model, so the details below are what let me reproduce the problem.
+        Issues here are public, so don't paste private code, private repository links, or local file paths into any field.
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it go wrong?
+      options:
+        - A page the skill wrote for me
+        - A sample page in this repository
+        - Installing or running the skill
+        - The validator
+    validations:
+      required: true
+
+  - type: textarea
+    id: change
+    attributes:
+      label: Pull request or sample page
+      description: |
+        Link the pull request the skill explained, or name the sample page.
+        If the repository is private, describe the change instead, and don't paste its code.
+        Did the skill stop before it wrote a page, such as during install? Write "none".
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What was wrong?
+      description: Say what went wrong and what you expected instead. For a page, name the section. A screenshot helps if the code is public.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Skill version
+      description: The [release](https://github.com/malav2110/explain-diff-html/releases) if you know it. Otherwise, roughly when you installed or last updated the skill.
+
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and model
+      description: The agent you ran the skill in, and the model it used. Pages vary by model.
+
+  - type: textarea
+    id: validator
+    attributes:
+      label: Validator output
+      description: Paste the validator's `FAIL:` line and the lines under it, or the full output if you think it passed wrongly. The skill runs the validator before it saves the page, so your agent session usually has it. To run it yourself from a checkout, see [CONTRIBUTING](https://github.com/malav2110/explain-diff-html/blob/main/CONTRIBUTING.md#pull-requests).
+      render: text
