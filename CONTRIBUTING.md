@@ -90,8 +90,8 @@ check should fail. Every link on a case page names the commit
 `0123456789abcdef0123456789abcdef01234567`, except in `fail/full-sha/`, where a
 link names it short or wrong on purpose.
 
-AI-assisted pull requests are welcome. Check the code, the generated page, and
-every claim in the PR body yourself before you open it.
+> Note: AI-assisted pull requests are welcome. Check the code, the generated
+> page, and every claim in the PR body yourself before you open it.
 
 ## License
 
