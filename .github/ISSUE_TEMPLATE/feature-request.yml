@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest a change to the skill or the pages it writes.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Planning to build it yourself? Start here. [CONTRIBUTING](https://github.com/malav2110/explain-diff-html/blob/main/CONTRIBUTING.md#before-opening-a-pr) asks for an issue before a pull request that changes the skill, so we can agree on the approach first.
+        Issues here are public, so don't paste private code, private repository links, or local file paths into any field.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: What were you trying to do, and where did the skill or its page fall short?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should the skill do?
+      description: Describe the change you have in mind. A rough idea is fine.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+
+  - type: textarea
+    id: example
+    attributes:
+      label: An example pull request
+      description: A public pull request where this would help. If the repository is private, describe the change instead.
