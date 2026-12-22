@@ -815,9 +815,13 @@
             window.mermaid.initialize({
               startOnLoad: false,
               theme: darkQuery.matches ? "dark" : "default",
+              // By default Mermaid shrinks a diagram to fit its column, and a wide
+              // one ends up with unreadable labels. Keep each type diagrams.md
+              // allows at its natural size; the .mermaid box scrolls instead.
               sequence: { useMaxWidth: false },
               flowchart: { useMaxWidth: false },
               state: { useMaxWidth: false },
+              er: { useMaxWidth: false },
             });
           } catch (e) {}
           Promise.resolve(window.mermaid.run({ nodes: blocks })).catch(
