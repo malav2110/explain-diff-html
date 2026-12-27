@@ -166,11 +166,12 @@ request only.
 uses `git fetch` and `gh pr view` to resolve the PR, and reads changed files
 at the fetched ref with `git show <ref>:<path>`.
 
-**Without a local clone**: the skill uses `gh pr view` with the `-R owner/repo`
-flag to reach a repository you haven't cloned, and the GitHub API to
-fetch file contents at the PR's head commit. This path requires `gh` to be
-authenticated and a PR URL or `owner/repo#<n>` as the target. A bare PR number
-names no repository, so ask the user for it first.
+**Without a local clone**: the skill uses `gh pr view` with the
+`-R host/owner/repo` flag to reach a repository you haven't cloned, and the
+GitHub API with `--hostname host` to fetch file contents at the PR's head
+commit. This path requires `gh` to be authenticated and a PR URL or
+`owner/repo#<n>` as the target. A bare PR number names no repository, so ask the
+user for it first.
 
 Both paths produce the same output format and honor the same output contract
 for a pull request. The only differences are how the skill resolves the target
@@ -178,26 +179,34 @@ and gathers file contents. A branch, a commit range, or a single commit has no
 recorded base without a clone, so the no-clone path refuses those.
 
 Detect which path to use. A checkout only counts when it is the repository that
-owns the pull request, so compare `origin` with the `owner/repo` parsed from the
-target. Set `target_slug` to that value in lowercase, or leave it empty when the
-target is a bare number, a branch, or a commit:
+owns the pull request, so compare `origin` with the host and `owner/repo`
+parsed from the target. Set `target_host` to the lowercase host when the target
+is a URL, or leave it empty when the target names no host. Set `target_slug` to
+`owner/repo` in lowercase, or leave it empty when the target is a bare number, a
+branch, or a commit:
 
 ```bash
+target_host="<host>"         # lowercase host from a URL, or empty
 target_slug="<owner/repo>"   # empty for a bare number, a branch, or a commit
 in_repo=false
 if command -v git >/dev/null && git rev-parse --git-dir >/dev/null 2>&1; then
   in_repo=true
-  origin_slug="$(git remote get-url origin 2>/dev/null |
-    sed -E 's#^(git@[^:]+:|[a-z+]+://[^/]+/)##; s#\.git$##' | tr '[:upper:]' '[:lower:]')"
+  origin_path="$(git remote get-url origin 2>/dev/null |
+    sed -E 's#^([a-z+]+://[^/]*):[0-9]+/#\1/#; s#^[a-z+]+://##; s#^[^@/]*@##; s#^([^:/]+):#\1/#; s#\.git/?$##; s#/$##' |
+    tr '[:upper:]' '[:lower:]')"
+  origin_host="${origin_path%%/*}"
+  origin_slug="${origin_path#*/}"
   if [ -n "$target_slug" ] && [ "$origin_slug" != "$target_slug" ]; then
+    in_repo=false
+  elif [ -n "$target_host" ] && [ "$origin_host" != "$target_host" ]; then
     in_repo=false
   fi
 fi
 echo "in_repo=$in_repo"
 ```
 
-Each tool call starts a new shell, so set `target_slug` inside the block rather
-than relying on an earlier call.
+Each tool call starts a new shell, so set `target_host` and `target_slug` inside
+the block rather than relying on an earlier call.
 
 The rest of this step explains the clone path, and the no-clone path closes the
 step. The no-clone path replaces `git` and local reads with `gh` and the GitHub
@@ -386,14 +395,16 @@ key="$(printf '%s' "$key" | tr -c 'A-Za-z0-9-' '-' | tr -s '-')"
 #### No-clone path (for pull requests only, without a local git checkout)
 
 Use this path when `in_repo` is false and the target is a pull request. Without
-a checkout, `gh` reaches the repository through `-R owner/repo` and the GitHub
-API supplies the file contents. A branch, a commit range, or a single commit has
-no recorded base to resolve without a clone, so for those stop and tell the user
-to run from a checkout of the repository.
+a checkout, `gh` reaches the repository through `-R host/owner/repo` and the
+GitHub API reaches it through `--hostname host`. A branch, a commit range, or a
+single commit has no recorded base to resolve without a clone, so for those stop
+and tell the user to run from a checkout of the repository.
 
-1. **Parse the target** into `owner`, `repo`, and the number `<n>`. From
-   `https://github.com/owner/repo/pull/123` or `owner/repo#123`, take all three.
-   From a bare number there is no repository to resolve, so ask the user for it.
+1. **Parse the target** into `host`, `owner`, `repo`, and the number `<n>`. From
+   `https://host/owner/repo/pull/123` (such as `github.com` or a GitHub
+   Enterprise host), take all four and lowercase `host`. From `owner/repo#123`,
+   take `owner`, `repo`, and `<n>`, and set `host` to `github.com`. From a bare
+   number there is no repository to resolve, so ask the user for it.
 
 2. **Create the work directory** and write its path out for later steps, as the
    clone path does:
@@ -403,10 +414,10 @@ to run from a checkout of the repository.
    echo "$work"
    ```
 
-3. **Fetch the metadata** with the repository named:
+3. **Fetch the metadata** with the host and repository named:
 
    ```bash
-   gh pr view <n> -R owner/repo --json title,body,url,headRefName,headRefOid,baseRefName,commits
+   gh pr view <n> -R host/owner/repo --json title,body,url,headRefName,headRefOid,baseRefName,commits
    ```
 
    `headRefOid` is the head commit. Resolve every `file:line` anchor against it,
@@ -416,7 +427,7 @@ to run from a checkout of the repository.
 4. **Fetch the diff** into the work directory, using the path from step 2:
 
    ```bash
-   gh pr diff <n> -R owner/repo > <work>/diff.txt
+   gh pr diff <n> -R host/owner/repo > <work>/diff.txt
    [ -s <work>/diff.txt ] || echo "STOP: gh pr diff returned nothing; report its error"
    ```
 
@@ -429,11 +440,11 @@ to run from a checkout of the repository.
 
    ```bash
    work=<work>
-   gh api "repos/owner/repo/pulls/<n>/files" --paginate \
+   gh api --hostname host "repos/owner/repo/pulls/<n>/files" --paginate \
      --jq '.[] | select(.status != "removed") | [.sha, .filename] | @tsv' |
    while IFS=$'\t' read -r blob changed; do
      mkdir -p "$work/files/$(dirname "$changed")" &&
-       gh api -H "Accept: application/vnd.github.raw+json" \
+       gh api --hostname host -H "Accept: application/vnd.github.raw+json" \
          "repos/owner/repo/git/blobs/$blob" > "$work/files/$changed" ||
        { rm -f "$work/files/$changed"; echo "FAILED: $changed"; }
    done
@@ -449,9 +460,9 @@ to run from a checkout of the repository.
    The rest of the skill reads these files from `<work>/files/<path>`. Only the
    changed files are stored. To read a caller or a definition elsewhere in the
    repository, fetch that file the same way. List the tree with
-   `gh api "repos/owner/repo/git/trees/<headRefOid>?recursive=1"` to find its
-   blob sha: without `recursive=1` the tree lists only the top level, so a file in
-   a subdirectory is missing.
+   `gh api --hostname host "repos/owner/repo/git/trees/<headRefOid>?recursive=1"`
+   to find its blob sha: without `recursive=1` the tree lists only the top
+   level, so a file in a subdirectory is missing.
 
 6. **Proceed to step 2** (gather surrounding context) using the stored files.
 
