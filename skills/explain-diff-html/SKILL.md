@@ -208,6 +208,10 @@ echo "in_repo=$in_repo"
 Each tool call starts a new shell, so set `target_host` and `target_slug` inside
 the block rather than relying on an earlier call.
 
+A remote that names an SSH host alias, such as `git@github-work:owner/repo.git`,
+or GitHub's `ssh.github.com`, does not match the URL's host, so the skill takes
+the no-clone path from that checkout. Both paths produce the same page.
+
 The rest of this step explains the clone path, and the no-clone path closes the
 step. The no-clone path replaces `git` and local reads with `gh` and the GitHub
 API.
@@ -403,10 +407,19 @@ and tell the user to run from a checkout of the repository.
 1. **Parse the target** into `host`, `owner`, `repo`, and the number `<n>`. From
    `https://host/owner/repo/pull/123` (such as `github.com` or a GitHub
    Enterprise host), take all four and lowercase `host`. From `owner/repo#123`,
-   take `owner`, `repo`, and `<n>`, and set `host` to `github.com`. From a bare
-   number there is no repository to resolve, so ask the user for it.
+   take `owner`, `repo`, and `<n>`, and set `host` to `${GH_HOST:-github.com}`.
+   From a bare number there is no repository to resolve, so ask the user for it.
 
-2. **Create the work directory** and write its path out for later steps, as the
+2. **Check the login** for `host` before any other `gh` call. `gh` sends
+   `GH_ENTERPRISE_TOKEN` to every host other than `github.com`, so a pasted link
+   could otherwise send that token to a host the user does not control:
+
+   ```bash
+   gh auth status --hostname host >/dev/null 2>&1 ||
+     echo "STOP: gh is not logged in to that host; ask the user to run gh auth login --hostname host"
+   ```
+
+3. **Create the work directory** and write its path out for later steps, as the
    clone path does:
 
    ```bash
@@ -414,7 +427,7 @@ and tell the user to run from a checkout of the repository.
    echo "$work"
    ```
 
-3. **Fetch the metadata** with the host and repository named:
+4. **Fetch the metadata** with the host and repository named:
 
    ```bash
    gh pr view <n> -R host/owner/repo --json title,body,url,headRefName,headRefOid,baseRefName,commits
@@ -424,14 +437,14 @@ and tell the user to run from a checkout of the repository.
    use its short form in the provenance line, and keep the full 40 characters
    for the links. Take the link host from the `url` returned here.
 
-4. **Fetch the diff** into the work directory, using the path from step 2:
+5. **Fetch the diff** into the work directory, using the path from step 3:
 
    ```bash
    gh pr diff <n> -R host/owner/repo > <work>/diff.txt
    [ -s <work>/diff.txt ] || echo "STOP: gh pr diff returned nothing; report its error"
    ```
 
-5. **Store each changed file** as it stands at the head. List the files from the
+6. **Store each changed file** as it stands at the head. List the files from the
    paginated pull request files endpoint rather than from `gh pr view`, which
    stops at 100. A file the pull request deleted has no head version, so the
    filter skips it. Each file is read by blob sha, so no path needs URL-encoding,
@@ -464,7 +477,7 @@ and tell the user to run from a checkout of the repository.
    to find its blob sha: without `recursive=1` the tree lists only the top
    level, so a file in a subdirectory is missing.
 
-6. **Proceed to step 2** (gather surrounding context) using the stored files.
+7. **Proceed to step 2** (gather surrounding context) using the stored files.
 
 The provenance line closes with `References link to this commit.`, because every
 link is built against `headRefOid`.

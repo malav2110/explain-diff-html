@@ -91,6 +91,20 @@ const inRepoCases = [
     targetSlug: "1234/repo",
     expected: "in_repo=true",
   },
+  {
+    name: "SSH host alias clone with github.com URL target falls back",
+    origin: "git@github-work:owner/repo.git",
+    targetHost: "github.com",
+    targetSlug: "owner/repo",
+    expected: "in_repo=false",
+  },
+  {
+    name: "checkout with no origin remote and an owner/repo target",
+    origin: "",
+    targetHost: "",
+    targetSlug: "owner/repo",
+    expected: "in_repo=false",
+  },
 ];
 
 for (const item of inRepoCases) {
@@ -100,7 +114,10 @@ for (const item of inRepoCases) {
       const repoDir = toShPath(temp);
       const init = spawnSync(
         sh,
-        ["-c", `cd "${repoDir}" && git init -q && git remote add origin "${item.origin}"`],
+        [
+          "-c",
+          `cd "${repoDir}" && git init -q${item.origin ? ` && git remote add origin "${item.origin}"` : ""}`,
+        ],
         { encoding: "utf8" },
       );
       expect(init.status, init.stderr).toBe(0);
@@ -169,7 +186,7 @@ fi
           .replaceAll("<work>", shWorkDir)
           .replaceAll("<headRefOid>", "0123456789abcdef0123456789abcdef01234567"),
       );
-      expect(commands).toHaveLength(4);
+      expect(commands).toHaveLength(5);
 
       const script = `set -e\nexport PATH="${shBinDir}:$PATH"\n${commands.join("\n")}\n`;
       const result = spawnSync(sh, ["-c", script], { encoding: "utf8" });
@@ -179,7 +196,8 @@ fi
         .split("\n")
         .map((line) => line.trim())
         .filter(Boolean);
-      expect(calls).toHaveLength(5);
+      expect(calls).toHaveLength(6);
+      expect(calls[0]).toBe(`auth status --hostname ${host}`);
 
       const viewCall = calls.find((call) => call.startsWith("pr view "));
       const diffCall = calls.find((call) => call.startsWith("pr diff "));
@@ -200,3 +218,24 @@ fi
     }
   });
 }
+
+test("no-clone path stops at a host that gh is not logged in to", () => {
+  const temp = mkdtempSync(join(tmpdir(), "no-clone-login-"));
+  try {
+    const stubGh = join(temp, "gh");
+    writeFileSync(stubGh, "#!/bin/sh\nexit 1\n", "utf8");
+    chmodSync(stubGh, 0o755);
+
+    const check = (getNoCloneCommands()[0] ?? "").replaceAll(
+      "--hostname host",
+      "--hostname ghe.example.com",
+    );
+    const result = spawnSync(sh, ["-c", `export PATH="${toShPath(temp)}:$PATH"\n${check}`], {
+      encoding: "utf8",
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toMatch(/^STOP: .*gh auth login --hostname ghe\.example\.com$/m);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
