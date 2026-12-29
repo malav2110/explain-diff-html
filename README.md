@@ -372,6 +372,7 @@ Thank you to everyone who has contributed to this repo:
 - [@Beehtrix](https://github.com/Beehtrix)
 - [@ChinesePrince07](https://github.com/ChinesePrince07)
 - [@shripalmehta](https://github.com/shripalmehta)
+- [@M-Colley](https://github.com/M-Colley)
 
 ## License
 
