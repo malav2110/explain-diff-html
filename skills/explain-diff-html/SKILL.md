@@ -413,6 +413,13 @@ and tell the user to run from a checkout of the repository.
    echo "host=${GH_HOST:-github.com}"
    ```
 
+   Before running any command with these values, check them yourself (do not
+   paste them into a shell command to validate them): `host` must contain only
+   letters, digits, `.`, and `-`, with an optional `:port`; `owner` and `repo`
+   must contain only letters, digits, `.`, `-`, and `_`. If any value contains
+   anything else, stop and tell the user the target does not look like a pull
+   request.
+
    From a bare number there is no repository to resolve, so ask the user for it.
 
 2. **Check the login** for `host` before any other `gh` call. `gh` sends
