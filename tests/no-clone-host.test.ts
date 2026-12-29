@@ -197,7 +197,7 @@ fi
         .map((line) => line.trim())
         .filter(Boolean);
       expect(calls).toHaveLength(6);
-      expect(calls[0]).toBe(`auth status --hostname ${host}`);
+      expect(calls[0]).toBe(`auth status --active --hostname ${host}`);
 
       const viewCall = calls.find((call) => call.startsWith("pr view "));
       const diffCall = calls.find((call) => call.startsWith("pr diff "));
@@ -219,23 +219,60 @@ fi
   });
 }
 
-test("no-clone path stops at a host that gh is not logged in to", () => {
-  const temp = mkdtempSync(join(tmpdir(), "no-clone-login-"));
-  try {
-    const stubGh = join(temp, "gh");
-    writeFileSync(stubGh, "#!/bin/sh\nexit 1\n", "utf8");
-    chmodSync(stubGh, 0o755);
+const loginCases = [
+  { name: "stops at a host that gh is not logged in to", active: 1, all: 1, stops: true },
+  { name: "ignores a bad token of an inactive account", active: 0, all: 1, stops: false },
+  { name: "accepts a login with a gh that has no --active", active: 1, all: 0, stops: false },
+];
 
-    const check = (getNoCloneCommands()[0] ?? "").replaceAll(
-      "--hostname host",
-      "--hostname ghe.example.com",
-    );
-    const result = spawnSync(sh, ["-c", `export PATH="${toShPath(temp)}:$PATH"\n${check}`], {
+for (const item of loginCases) {
+  test(`no-clone path ${item.name}`, () => {
+    const temp = mkdtempSync(join(tmpdir(), "no-clone-login-"));
+    try {
+      const stubGh = join(temp, "gh");
+      writeFileSync(
+        stubGh,
+        `#!/bin/sh
+case "$*" in
+  *--active*) exit ${item.active} ;;
+  *) exit ${item.all} ;;
+esac
+`,
+        "utf8",
+      );
+      chmodSync(stubGh, 0o755);
+
+      const check = (getNoCloneCommands()[0] ?? "").replaceAll(
+        "--hostname host",
+        "--hostname ghe.example.com",
+      );
+      const result = spawnSync(sh, ["-c", `export PATH="${toShPath(temp)}:$PATH"\n${check}`], {
+        encoding: "utf8",
+      });
+      expect(result.status, result.stderr).toBe(0);
+      if (item.stops) {
+        expect(result.stdout).toMatch(/^STOP: .*gh auth login --hostname ghe\.example\.com$/m);
+      } else {
+        expect(result.stdout).toBe("");
+      }
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
+  });
+}
+
+for (const [value, host] of [
+  ["", "github.com"],
+  ["ghe.example.com", "ghe.example.com"],
+]) {
+  test(`host of an owner/repo target with GH_HOST="${value}"`, () => {
+    const block = skill.match(/```bash\n *(echo "host=[^\n]*)\n *```/)?.[1];
+    if (!block) throw new Error("Could not find the host block in SKILL.md");
+    const result = spawnSync(sh, ["-c", block], {
       encoding: "utf8",
+      env: { ...process.env, GH_HOST: value },
     });
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toMatch(/^STOP: .*gh auth login --hostname ghe\.example\.com$/m);
-  } finally {
-    rmSync(temp, { recursive: true, force: true });
-  }
-});
+    expect(result.stdout.trim()).toBe(`host=${host}`);
+  });
+}

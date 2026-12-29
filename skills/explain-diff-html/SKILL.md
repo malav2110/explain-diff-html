@@ -407,15 +407,23 @@ and tell the user to run from a checkout of the repository.
 1. **Parse the target** into `host`, `owner`, `repo`, and the number `<n>`. From
    `https://host/owner/repo/pull/123` (such as `github.com` or a GitHub
    Enterprise host), take all four and lowercase `host`. From `owner/repo#123`,
-   take `owner`, `repo`, and `<n>`, and set `host` to `${GH_HOST:-github.com}`.
+   take `owner`, `repo`, and `<n>`, and use the `host` that this prints:
+
+   ```bash
+   echo "host=${GH_HOST:-github.com}"
+   ```
+
    From a bare number there is no repository to resolve, so ask the user for it.
 
 2. **Check the login** for `host` before any other `gh` call. `gh` sends
    `GH_ENTERPRISE_TOKEN` to every host other than `github.com`, so a pasted link
-   could otherwise send that token to a host the user does not control:
+   could otherwise send that token to a host the user does not control.
+   `--active` ignores a bad token of another account on the same host. The second
+   line repeats the check for `gh` older than 2.57, which has no `--active`:
 
    ```bash
-   gh auth status --hostname host >/dev/null 2>&1 ||
+   gh auth status --active --hostname host >/dev/null 2>&1 ||
+     gh auth status --hostname host >/dev/null 2>&1 ||
      echo "STOP: gh is not logged in to that host; ask the user to run gh auth login --hostname host"
    ```
 
