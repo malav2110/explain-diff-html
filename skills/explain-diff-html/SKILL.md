@@ -178,6 +178,14 @@ for a pull request. The only differences are how the skill resolves the target
 and gathers file contents. A branch, a commit range, or a single commit has no
 recorded base without a clone, so the no-clone path refuses those.
 
+For a pull request target, check each value it names yourself before running any
+command with it (do not paste a value into a shell command to validate it):
+`host` must contain only letters, digits, `.`, and `-`, with an optional
+`:port`; `owner` and `repo` must contain only letters, digits, `.`, `-`, and
+`_`; and the pull request number must contain only digits. If any value contains
+anything else, stop and tell the user the target does not look like a pull
+request.
+
 Detect which path to use. A checkout only counts when it is the repository that
 owns the pull request, so compare `origin` with the host and `owner/repo`
 parsed from the target. Set `target_host` to the lowercase host when the target
